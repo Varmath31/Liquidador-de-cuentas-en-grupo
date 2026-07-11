@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liquidador de Cuentas</title>
+  <style>
+    :root{
+      --bg:#f5f6f8;--card:#ffffff;--text:#202124;--muted:#667085;--line:#e5e7eb;--main:#2563eb;--ok:#15803d;--bad:#b91c1c;--soft:#eff6ff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    header{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:white;padding:24px 16px;text-align:center}
+    header h1{margin:0;font-size:26px} header p{margin:8px 0 0;opacity:.9}
+    main{max-width:1100px;margin:0 auto;padding:16px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+    .card h2{margin:0 0 12px;font-size:20px}.hint{color:var(--muted);font-size:14px;margin-top:-4px}
+    label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}.col-2{grid-column:span 2}.col-3{grid-column:span 3}.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-12{grid-column:span 12}
+    input,select,button{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:white}input:focus,select:focus{outline:2px solid #bfdbfe;border-color:#60a5fa}
+    button{border:0;background:var(--main);color:white;font-weight:700;cursor:pointer}button.mini{padding:9px 10px;font-size:13px}.name-wrap{display:grid;grid-template-columns:1fr 86px;gap:6px;align-items:end}button.secondary{background:#111827}button.light{background:#eef2ff;color:#1e40af}button.danger{background:#dc2626}button:active{transform:scale(.99)}
+    table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px;font-size:14px}th{background:#f9fafb;color:#344054}.right{text-align:right}.center{text-align:center}
+    .people-row{display:grid;grid-template-columns:60px 1fr 1fr;gap:8px;align-items:end;margin-bottom:8px}.people-row .num{font-weight:700;color:var(--muted);padding-bottom:12px}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.check{display:flex;gap:8px;align-items:center;background:#f9fafb;border:1px solid var(--line);border-radius:10px;padding:10px}.check input{width:auto}.pill{display:inline-block;padding:5px 9px;border-radius:999px;background:var(--soft);color:#1d4ed8;font-weight:700;font-size:12px}.pos{color:var(--ok);font-weight:800}.neg{color:var(--bad);font-weight:800}.zero{color:var(--muted);font-weight:800}.transfers{display:grid;gap:10px}.transfer{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px}.big{font-size:20px;font-weight:800}.small{font-size:12px;color:var(--muted)}
+    @media(max-width:720px){.grid{display:block}.grid>div{margin-bottom:10px}.people-row{grid-template-columns:42px 1fr}.people-row .rep{grid-column:2}.name-wrap{grid-template-columns:1fr 78px}.hide-mobile{display:none}th,td{font-size:13px;padding:8px}header h1{font-size:22px}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Liquidador de Cuentas</h1>
+  <p>Divide gastos, agrupa responsables y te dice quién transfiere a quién.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Personas</h2>
+    <p class="hint">Cambia la cantidad. Se crean los espacios automáticamente. “Responsable de pago” sirve para agrupar, por ejemplo Lizandrey → Carlos.</p>
+    <div class="grid">
+      <div class="col-3">
+        <label>Cantidad de personas</label>
+        <input id="personCount" type="number" min="2" max="10" value="3" />
+      </div>
+      <div class="col-3">
+        <label>&nbsp;</label>
+        <button class="light" onclick="applyPersonCount()">Aplicar cantidad</button>
+      </div>
+      <div class="col-3">
+        <label>&nbsp;</label>
+        <button class="secondary" onclick="saveData()">Guardar</button>
+      </div>
+      <div class="col-3">
+        <label>&nbsp;</label>
+        <button class="danger" onclick="clearAll()">Reiniciar todo</button>
+      </div>
+    </div>
+    <div id="peopleBox" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Cómo usarlo</h2>
+    <p class="hint">1) Define la cantidad de personas y sus nombres. 2) En “Responsable de pago”, indica quién se hace cargo de cada persona. 3) Agrega gastos, marca quién participó y revisa las transferencias sugeridas al final.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Agregar gasto</h2>
+    <div class="grid">
+      <div class="col-3"><label>Fecha</label><input id="expenseDate" type="date" /></div>
+      <div class="col-3"><label>Concepto</label><input id="concept" placeholder="Ej: Empanadas" /></div>
+      <div class="col-3"><label>Monto</label><input id="amount" type="number" min="0" placeholder="Ej: 18000" /></div>
+      <div class="col-3"><label>Pagó</label><select id="paidBy"></select></div>
+      <div class="col-12"><label>Participaron en este gasto</label><div id="participantsBox" class="checks"></div></div>
+      <div class="col-12"><button onclick="addExpense()">Agregar gasto</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Gastos registrados</h2>
+    <div style="overflow:auto"><table id="expensesTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>4. Resultado individual</h2>
+    <div style="overflow:auto"><table id="individualTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>5. Resultado agrupado</h2>
+    <p class="hint">Aquí se suman las personas por responsable de pago.</p>
+    <div style="overflow:auto"><table id="groupTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>6. Transferencias sugeridas</h2>
+    <div id="transfers" class="transfers"></div>
+  </section>
+</main>
+<script>
+const money = n => new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Math.round(n||0));
+let state = { count:3, people:[
+  {name:'Carlos', rep:'Carlos'}, {name:'Lizandrey', rep:'Carlos'}, {name:'Rafael', rep:'Rafael'}
+], expenses:[]};
+function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)}
+function today(){return new Date().toISOString().slice(0,10)}
+function activePeople(){return state.people.slice(0,state.count).filter(p=>p.name.trim())}
+function clampCount(value){
+  const n = parseInt(value, 10);
+  if (Number.isNaN(n)) return state.count || 3;
+  return Math.max(2, Math.min(10, n));
+}
+function normalizePeople(){
+  state.count = clampCount(state.count);
+  while(state.people.length < state.count) state.people.push({name:'', rep:''});
+}
+function applyPersonCount(){
+  state.count = clampCount(document.getElementById('personCount').value);
+  normalizePeople();
+  render();
+}
+function render(){
+  document.getElementById('personCount').value = state.count;
+  renderPeople(); renderSelectors(); renderExpenses(); renderResults(); saveData(false);
+}
+function renderPeople(){
+  const box=document.getElementById('peopleBox'); box.innerHTML='';
+  for(let i=0;i<state.count;i++){
+    const p=state.people[i] || {name:'',rep:''};
+    const row=document.createElement('div'); row.className='people-row';
+    row.innerHTML=`<div class="num">${i+1}</div>
+      <div>
+        <label>Nombre</label>
+        <div class="name-wrap">
+          <input id="personName${i}" value="${escapeHtml(p.name)}" placeholder="Persona ${i+1}" data-old-name="${escapeHtml(p.name)}" onfocus="this.dataset.oldName=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="commitPersonName(${i}, this.value, this.dataset.oldName)">
+          <button type="button" class="mini light" onclick="commitPersonName(${i}, document.getElementById('personName${i}').value, document.getElementById('personName${i}').dataset.oldName)">Aplicar</button>
+        </div>
+      </div>
+      <div class="rep"><label>Responsable de pago</label><select onchange="updatePerson(${i}, 'rep', this.value)">${repOptions(p.rep || p.name)}</select></div>`;
+    box.appendChild(row);
+  }
+}
+function repOptions(selected){
+  const names = activePeople().map(p=>p.name).filter(Boolean);
+  let opts = '<option value="">Sin definir</option>';
+  names.forEach(n=> opts += `<option value="${escapeHtml(n)}" ${n===selected?'selected':''}>${escapeHtml(n)}</option>`);
+  if(selected && !names.includes(selected)) opts += `<option selected value="${escapeHtml(selected)}">${escapeHtml(selected)}</option>`;
+  return opts;
+}
+function commitPersonName(i, value, oldNameFromInput){
+  const oldName = oldNameFromInput || state.people[i]?.name || '';
+  const newName = (value || '').trim();
+  if (!state.people[i]) state.people[i] = {name:'', rep:''};
+  if (state.people[i].name === newName) return;
+
+  state.people[i].name = newName;
+
+  if(!state.people[i].rep || state.people[i].rep === oldName){
+    state.people[i].rep = newName;
+  }
+
+  if(oldName && newName){
+    state.expenses.forEach(e=>{
+      if(e.paidBy === oldName) e.paidBy = newName;
+      e.participants = e.participants.map(x=>x === oldName ? newName : x).filter(Boolean);
+    });
+  }
+
+  render();
+}
+
+function updatePerson(i, field, value){
+  if (!state.people[i]) state.people[i] = {name:'', rep:''};
+  state.people[i][field]=value;
+  render();
+}
+document.getElementById('personCount').addEventListener('change', applyPersonCount);
+function renderSelectors(){
+  const names=activePeople().map(p=>p.name).filter(Boolean);
+  const paid=document.getElementById('paidBy'); paid.innerHTML=names.map(n=>`<option>${escapeHtml(n)}</option>`).join('');
+  const box=document.getElementById('participantsBox'); box.innerHTML='';
+  names.forEach(n=>{ const el=document.createElement('label'); el.className='check'; el.innerHTML=`<input type="checkbox" checked value="${escapeHtml(n)}"> ${escapeHtml(n)}`; box.appendChild(el); });
+  if(!document.getElementById('expenseDate').value) document.getElementById('expenseDate').value=today();
+}
+function addExpense(){
+  const concept=document.getElementById('concept').value.trim();
+  const amount=Number(document.getElementById('amount').value||0);
+  const paidBy=document.getElementById('paidBy').value;
+  const date=document.getElementById('expenseDate').value || today();
+  const participants=[...document.querySelectorAll('#participantsBox input:checked')].map(x=>x.value);
+  if(!concept || amount<=0 || !paidBy || participants.length===0){alert('Falta concepto, monto, quién pagó o participantes.');return;}
+  state.expenses.push({date,concept,amount,paidBy,participants});
+  document.getElementById('concept').value=''; document.getElementById('amount').value='';
+  render();
+}
+function deleteExpense(i){state.expenses.splice(i,1);render();}
+function renderExpenses(){
+  const t=document.getElementById('expensesTable');
+  if(!state.expenses.length){t.innerHTML='<tr><td>No hay gastos todavía.</td></tr>';return;}
+  t.innerHTML='<tr><th>Fecha</th><th>Concepto</th><th class="right">Monto</th><th>Pagó</th><th>Participantes</th><th></th></tr>'+
+    state.expenses.map((e,i)=>`<tr><td>${e.date||''}</td><td>${escapeHtml(e.concept)}</td><td class="right">${money(e.amount)}</td><td>${escapeHtml(e.paidBy)}</td><td>${e.participants.map(escapeHtml).join(', ')}</td><td><button class="danger" onclick="deleteExpense(${i})">Eliminar</button></td></tr>`).join('');
+}
+function calculate(){
+  const names=activePeople().map(p=>p.name).filter(Boolean);
+  const data={}; names.forEach(n=>data[n]={consumed:0,paid:0,balance:0,rep:(state.people.find(p=>p.name===n)?.rep || n)});
+  state.expenses.forEach(e=>{
+    const valid=e.participants.filter(p=>data[p]); if(!valid.length)return;
+    const share=Number(e.amount)/valid.length;
+    valid.forEach(p=>data[p].consumed+=share);
+    if(data[e.paidBy]) data[e.paidBy].paid+=Number(e.amount);
+  });
+  Object.keys(data).forEach(n=>data[n].balance=data[n].paid-data[n].consumed);
+  const groups={};
+  Object.keys(data).forEach(n=>{const r=data[n].rep || n; if(!groups[r]) groups[r]={members:[],balance:0}; groups[r].members.push(n); groups[r].balance+=data[n].balance;});
+  return {data,groups};
+}
+function renderResults(){
+  const {data,groups}=calculate();
+  const names=Object.keys(data);
+  document.getElementById('individualTable').innerHTML='<tr><th>Persona</th><th class="right">Consumió</th><th class="right">Pagó</th><th class="right">Saldo</th></tr>'+
+    names.map(n=>`<tr><td>${escapeHtml(n)}</td><td class="right">${money(data[n].consumed)}</td><td class="right">${money(data[n].paid)}</td><td class="right ${cls(data[n].balance)}">${signed(data[n].balance)}</td></tr>`).join('');
+  document.getElementById('groupTable').innerHTML='<tr><th>Responsable</th><th>Personas incluidas</th><th class="right">Saldo agrupado</th></tr>'+
+    Object.keys(groups).map(g=>`<tr><td><span class="pill">${escapeHtml(g)}</span></td><td>${groups[g].members.map(escapeHtml).join(', ')}</td><td class="right ${cls(groups[g].balance)}">${signed(groups[g].balance)}</td></tr>`).join('');
+  renderTransfers(groups);
+}
+function renderTransfers(groups){
+  const box=document.getElementById('transfers'); box.innerHTML='';
+  let debtors=[], creditors=[];
+  Object.keys(groups).forEach(g=>{const b=Math.round(groups[g].balance); if(b<0) debtors.push({name:g,amount:-b}); if(b>0) creditors.push({name:g,amount:b});});
+  debtors.sort((a,b)=>b.amount-a.amount); creditors.sort((a,b)=>b.amount-a.amount);
+  const moves=[]; let i=0,j=0;
+  while(i<debtors.length && j<creditors.length){const v=Math.min(debtors[i].amount,creditors[j].amount); if(v>0) moves.push({from:debtors[i].name,to:creditors[j].name,amount:v}); debtors[i].amount-=v; creditors[j].amount-=v; if(debtors[i].amount<=0)i++; if(creditors[j].amount<=0)j++;}
+  if(!moves.length){box.innerHTML='<div class="transfer"><span class="big">Todo cuadrado.</span><br><span class="small">Nadie tiene que transferir nada.</span></div>';return;}
+  box.innerHTML=moves.map(m=>`<div class="transfer"><span class="big">${escapeHtml(m.from)} debe transferir ${money(m.amount)} a ${escapeHtml(m.to)}</span></div>`).join('');
+}
+function cls(n){return Math.round(n)>0?'pos':Math.round(n)<0?'neg':'zero'}
+function signed(n){n=Math.round(n); return n>0?'+'+money(n):n<0?'-'+money(Math.abs(n)):money(0)}
+function saveData(show=true){localStorage.setItem('liquidadorCuentasV1',JSON.stringify(state)); if(show) alert('Guardado en este navegador.');}
+function loadData(){const raw=localStorage.getItem('liquidadorCuentasV1'); if(raw){try{state=JSON.parse(raw)}catch(e){}} normalizePeople();}
+function clearAll(){if(confirm('¿Seguro que quieres borrar todo?')){localStorage.removeItem('liquidadorCuentasV1'); state={count:3,people:[{name:'Carlos',rep:'Carlos'},{name:'Lizandrey',rep:'Carlos'},{name:'Rafael',rep:'Rafael'}],expenses:[]}; render();}}
+function escapeHtml(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+loadData(); render();
+</script>
+</body>
+</html>
